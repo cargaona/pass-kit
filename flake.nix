@@ -26,6 +26,18 @@
 
       mkPackage =
         pkgs:
+        let
+          desktopItem = pkgs.makeDesktopItem {
+            name = "qr-otp-capture";
+            desktopName = "QR OTP Capture";
+            comment = "Capture a QR otpauth:// code from screen into pass-otp";
+            exec = "qr-otp-capture";
+            icon = "network-vpn";
+            terminal = false;
+            categories = [ "Utility" "Security" ];
+            keywords = [ "qr" "otp" "totp" "pass" "2fa" "mfa" "authenticator" ];
+          };
+        in
         pkgs.stdenvNoCC.mkDerivation {
           pname = "qr-otp-capture";
           version = "1.0.0";
@@ -43,6 +55,9 @@
             install -Dm755 qr-otp-capture.sh "$out/bin/qr-otp-capture"
             wrapProgram "$out/bin/qr-otp-capture" \
               --prefix PATH : ${pkgs.lib.makeBinPath (runtimeDeps pkgs)}
+
+            install -Dm644 ${desktopItem}/share/applications/qr-otp-capture.desktop \
+              "$out/share/applications/qr-otp-capture.desktop"
 
             runHook postInstall
           '';

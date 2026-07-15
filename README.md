@@ -40,6 +40,18 @@ Enter a dev shell with all runtime deps + `shellcheck`:
 nix develop
 ```
 
+## Launching
+
+When installed via one of the modules below, the tool is available two ways:
+
+- **On `PATH`** as `qr-otp-capture` — works from a terminal, a compositor
+  keybind, or run-style launchers (`rofi -show run`, `rofi -show drun`).
+- **As an app entry** — a `.desktop` file (`QR OTP Capture`) is installed, so it
+  also shows up in graphical / drun-style launchers (rofi, wofi, app grids).
+
+Note: plain `nix run .` / `nix build .` do **not** put anything on `PATH`; use a
+module (or `nix profile install`) for that.
+
 ## Keybinding
 
 Bind the installed binary in your compositor. Get its store path with
