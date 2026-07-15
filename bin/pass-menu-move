@@ -1,0 +1,33 @@
+#!/usr/bin/env bash
+#
+# pass-menu-move — select a source pass entry via rofi and move/rename it to a
+# new path.
+
+set -euo pipefail
+
+_lib="${PASS_TOOLKIT_LIB:-$(cd "$(dirname "${BASH_SOURCE[0]}")/../lib" && pwd)}"
+# shellcheck source=/dev/null
+source "$_lib/common.sh"
+
+src="$(select_entry 'move: source entry')"
+[[ -n "$src" ]] || exit 0
+
+dst="$(
+	list_dirs \
+		| rofi_menu 'move: destination path' \
+			-mesg "Moving '$src' — type the new full path"
+)"
+dst="${dst#"${dst%%[![:space:]]*}"}" # ltrim
+dst="${dst%"${dst##*[![:space:]]}"}" # rtrim
+[[ -n "$dst" ]] || exit 0
+
+if [[ "$src" == "$dst" ]]; then
+	notify "Source and destination are identical; nothing to do."
+	exit 0
+fi
+
+if pass mv --force "$src" "$dst" >/dev/null 2>&1; then
+	notify "Moved: $src -> $dst"
+else
+	die "Failed to move: $src -> $dst"
+fi

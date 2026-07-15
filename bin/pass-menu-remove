@@ -1,0 +1,24 @@
+#!/usr/bin/env bash
+#
+# pass-menu-remove — select a pass entry via rofi and delete it (with a
+# confirmation prompt).
+
+set -euo pipefail
+
+_lib="${PASS_TOOLKIT_LIB:-$(cd "$(dirname "${BASH_SOURCE[0]}")/../lib" && pwd)}"
+# shellcheck source=/dev/null
+source "$_lib/common.sh"
+
+entry="$(select_entry 'remove entry')"
+[[ -n "$entry" ]] || exit 0
+
+if ! rofi_confirm "Delete '$entry'? This cannot be undone."; then
+	notify "Cancelled removal of: $entry"
+	exit 0
+fi
+
+if pass rm --force "$entry" >/dev/null 2>&1; then
+	notify "Removed: $entry"
+else
+	die "Failed to remove: $entry"
+fi

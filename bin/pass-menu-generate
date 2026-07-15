@@ -1,0 +1,37 @@
+#!/usr/bin/env bash
+#
+# pass-menu-generate — create a new pass entry with a generated password.
+# Prompts (via rofi) for the target path and length, then offers to copy it.
+
+set -euo pipefail
+
+_lib="${PASS_TOOLKIT_LIB:-$(cd "$(dirname "${BASH_SOURCE[0]}")/../lib" && pwd)}"
+# shellcheck source=/dev/null
+source "$_lib/common.sh"
+
+# --- 1. Target path (seed with existing dirs; free text allowed) ------------
+path="$(
+	list_dirs \
+		| rofi_menu 'new entry path' \
+			-mesg 'Type a new path, e.g. web/example.com/user'
+)"
+path="${path#"${path%%[![:space:]]*}"}" # ltrim
+path="${path%"${path##*[![:space:]]}"}" # rtrim
+[[ -n "$path" ]] || exit 0
+
+# --- 2. Length (default 20) -------------------------------------------------
+len="$(printf '16\n20\n24\n32\n' | rofi_menu 'password length')"
+len="${len//[^0-9]/}"
+len="${len:-20}"
+
+# --- 3. Generate ------------------------------------------------------------
+if pass generate "$path" "$len" >/dev/null 2>&1; then
+	notify "Generated: $path ($len chars)"
+else
+	die "Failed to generate: $path"
+fi
+
+# --- 4. Offer to copy -------------------------------------------------------
+if rofi_confirm "Copy '$path' to clipboard?"; then
+	deliver_secret copy "$path"
+fi

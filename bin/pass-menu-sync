@@ -1,0 +1,41 @@
+#!/usr/bin/env bash
+#
+# pass-menu-sync — synchronise the password-store git repo via rofi.
+# Offers Pull, Push, or Pull then Push, reporting results with notifications.
+
+set -euo pipefail
+
+_lib="${PASS_TOOLKIT_LIB:-$(cd "$(dirname "${BASH_SOURCE[0]}")/../lib" && pwd)}"
+# shellcheck source=/dev/null
+source "$_lib/common.sh"
+
+if [[ ! -d "$PASSWORD_STORE_DIR/.git" ]]; then
+	die "Password store is not a git repository."
+fi
+
+git_pull() {
+	if out="$(pass git pull 2>&1)"; then
+		notify "Pull OK: $(printf '%s' "$out" | tail -n1)"
+	else
+		die "Pull failed: $(printf '%s' "$out" | tail -n1)"
+	fi
+}
+
+git_push() {
+	if out="$(pass git push 2>&1)"; then
+		notify "Push OK: $(printf '%s' "$out" | tail -n1)"
+	else
+		die "Push failed: $(printf '%s' "$out" | tail -n1)"
+	fi
+}
+
+action="$(printf 'Pull\nPush\nPull then Push\n' | rofi_menu 'pass git sync')"
+case "$action" in
+"Pull") git_pull ;;
+"Push") git_push ;;
+"Pull then Push")
+	git_pull
+	git_push
+	;;
+*) exit 0 ;;
+esac

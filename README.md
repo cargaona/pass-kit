@@ -1,37 +1,81 @@
-# qr-otp-capture
+# pass-toolkit
 
-Screenshot a QR code containing an `otpauth://` URI, decode it, and store it in
-your [password-store](https://www.passwordstore.org/) via `pass otp`. Intended to
-be bound to a global keybinding in a Wayland compositor.
+A rofi-driven, Wayland-native toolkit for [pass](https://www.passwordstore.org/)
+(the standard unix password manager). It lets you copy, type, generate, capture,
+and sync passwords and OTPs without touching the terminal.
 
-## Flow
+Everything is exposed through a single dispatcher (`pass-menu`) plus one
+directly-bindable binary per action, so you can either pop a menu or bind each
+action to its own key.
 
-1. Drag-select the screen region with the QR code (`slurp` + `grim`).
-2. Decode the `otpauth://` URI (`zbarimg`).
-3. Pick / type the target pass path, e.g. `aws/client/otp-username` (`rofi`).
-4. Insert via `pass otp insert` (intermediate dirs auto-created).
+## Actions
+
+| Action     | Binary               | What it does                                             |
+| ---------- | -------------------- | ------------------------------------------------------- |
+| Copy       | `pass-menu-copy`     | Select an entry, copy password (or OTP) to clipboard    |
+| Type       | `pass-menu-type`     | Autotype the password (or OTP) into the focused window  |
+| Generate   | `pass-menu-generate` | Create a new entry with a generated password            |
+| OTP        | `pass-menu-otp`      | Copy the current OTP code for an entry                  |
+| Sync       | `pass-menu-sync`     | `pass git pull` / `push`                                |
+| Remove     | `pass-menu-remove`   | Delete an entry (with confirmation)                     |
+| Move       | `pass-menu-move`     | Move / rename an entry                                   |
+| QR capture | `pass-menu-qr`       | Screenshot an `otpauth://` QR code into pass-otp        |
+
+Run `pass-menu` with no argument for an interactive menu of all actions, or
+`pass-menu <action>` to jump straight to one.
+
+## How secrets are delivered
+
+- **Copy (default):** uses `pass -c`, so the clipboard auto-clears after
+  `PASSWORD_STORE_CLIP_TIME` seconds (pass's default is 45).
+- **Type:** types the secret into the focused window using `dotool` on Wayland
+  (or `wtype` / `xdotool` depending on session and configuration).
+- Entries containing an `otpauth://` URI are detected automatically and handled
+  via `pass otp`.
 
 ## Requirements
 
-Wayland only. Runtime dependencies (`grim`, `slurp`, `zbar`, `rofi`, `pass` with
-`pass-otp`, `libnotify`) are bundled automatically when run through Nix — the
-wrapped binary puts them on its own `PATH`.
+Wayland-first. GPG decryption is triggered when reading entries, and since these
+tools are launched from rofi (no controlling terminal), **a graphical pinentry is
+required**. The flake bundles `pinentry-gnome3`; make sure your `gpg-agent` uses
+a GUI pinentry:
+
+```
+# ~/.gnupg/gpg-agent.conf
+pinentry-program /run/current-system/sw/bin/pinentry-gnome3
+```
+
+All other runtime dependencies (`rofi`, `dotool`, `wtype`, `grim`, `slurp`,
+`zbar`, `pass` with `pass-otp`, `libnotify`, `git`) are bundled automatically —
+the wrapped binaries put them on their own `PATH`.
+
+## Configuration
+
+All configuration is via environment variables (no config file):
+
+| Variable                   | Default              | Description                                   |
+| -------------------------- | -------------------- | --------------------------------------------- |
+| `PASSWORD_STORE_DIR`       | `~/.password-store`  | Location of the password store                |
+| `PASSWORD_STORE_CLIP_TIME` | `45`                 | Seconds before the clipboard is cleared       |
+| `PASS_MENU_ROFI_ARGS`      | (empty)              | Extra args appended to every rofi invocation  |
+| `PASS_MENU_TYPE_BACKEND`   | `auto`               | Autotype backend: `dotool`, `wtype`, `xdotool`, or `auto` |
 
 ## Usage with Nix
 
 Run directly without installing:
 
 ```sh
-nix run .
-# or, from a remote repo:
+nix run .              # the dispatcher menu
+nix run .#qr           # jump straight to QR capture
+# or from a remote repo:
 nix run github:<user>/qr-otp-generate
 ```
 
-Build a standalone executable (produces `./result/bin/qr-otp-capture`):
+Build standalone executables (produces `./result/bin/pass-menu*`):
 
 ```sh
 nix build .
-./result/bin/qr-otp-capture
+./result/bin/pass-menu
 ```
 
 Enter a dev shell with all runtime deps + `shellcheck`:
@@ -42,43 +86,48 @@ nix develop
 
 ## Launching
 
-When installed via one of the modules below, the tool is available two ways:
+When installed via a module (below), the tools are available two ways:
 
-- **On `PATH`** as `qr-otp-capture` — works from a terminal, a compositor
-  keybind, or run-style launchers (`rofi -show run`, `rofi -show drun`).
-- **As an app entry** — a `.desktop` file (`QR OTP Capture`) is installed, so it
-  also shows up in graphical / drun-style launchers (rofi, wofi, app grids).
+- **On `PATH`** as `pass-menu` and `pass-menu-<action>` — usable from a terminal,
+  compositor keybinds, or run-style launchers (`rofi -show run`).
+- **As app entries** — `Pass Toolkit` and `Pass QR OTP Capture` `.desktop` files
+  are installed, so they also appear in drun-style launchers (rofi, wofi, app
+  grids).
 
-Note: plain `nix run .` / `nix build .` do **not** put anything on `PATH`; use a
-module (or `nix profile install`) for that.
+Plain `nix run .` / `nix build .` do **not** put anything on `PATH`; use a module
+(or `nix profile install`) for that.
 
 ## Keybinding
 
-Bind the installed binary in your compositor. Get its store path with
-`nix build . && readlink -f result/bin/qr-otp-capture`, or reference the binary
-installed by the module (`qr-otp-capture`).
+Bind whichever actions you use most. Examples:
 
-Example (Hyprland):
+Hyprland:
 
 ```
-bind = SUPER, O, exec, qr-otp-capture
+bind = SUPER, P, exec, pass-menu
+bind = SUPER SHIFT, P, exec, pass-menu-type
+bind = SUPER, O, exec, pass-menu-otp
+bind = SUPER SHIFT, O, exec, pass-menu-qr
 ```
 
-Example (Sway):
+Sway:
 
 ```
-bindsym $mod+o exec qr-otp-capture
+bindsym $mod+p exec pass-menu
+bindsym $mod+Shift+p exec pass-menu-type
+bindsym $mod+o exec pass-menu-otp
+bindsym $mod+Shift+o exec pass-menu-qr
 ```
 
 ## NixOS module
 
 ```nix
 {
-  inputs.qr-otp-generate.url = "github:<user>/qr-otp-generate";
+  inputs.pass-toolkit.url = "github:<user>/qr-otp-generate";
 
   # in your system configuration:
-  imports = [ inputs.qr-otp-generate.nixosModules.default ];
-  programs.qr-otp-capture.enable = true;
+  imports = [ inputs.pass-toolkit.nixosModules.default ];
+  programs.pass-toolkit.enable = true;
 }
 ```
 
@@ -86,19 +135,19 @@ bindsym $mod+o exec qr-otp-capture
 
 ```nix
 {
-  inputs.qr-otp-generate.url = "github:<user>/qr-otp-generate";
+  inputs.pass-toolkit.url = "github:<user>/qr-otp-generate";
 
   # in your home configuration:
-  imports = [ inputs.qr-otp-generate.homeManagerModules.default ];
-  programs.qr-otp-capture.enable = true;
+  imports = [ inputs.pass-toolkit.homeManagerModules.default ];
+  programs.pass-toolkit.enable = true;
 }
 ```
 
 ### Options
 
-- `programs.qr-otp-capture.enable` — install the tool.
-- `programs.qr-otp-capture.installRuntimeDeps` (default `true`) — also install
-  the runtime dependencies user/system-wide so they're available interactively.
-  The wrapped binary works regardless; set to `false` to keep them out of your
+- `programs.pass-toolkit.enable` — install the toolkit.
+- `programs.pass-toolkit.installRuntimeDeps` (default `true`) — also install the
+  runtime dependencies user/system-wide so they're available interactively. The
+  wrapped binaries work regardless; set to `false` to keep them out of your
   ambient environment.
-- `programs.qr-otp-capture.package` — override the package.
+- `programs.pass-toolkit.package` — override the package.

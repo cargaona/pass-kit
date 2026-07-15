@@ -1,0 +1,27 @@
+#!/usr/bin/env bash
+#
+# pass-menu-otp — select an OTP entry via rofi and copy its current code.
+# Falls back to listing all entries if OTP filtering yields nothing.
+
+set -euo pipefail
+
+_lib="${PASS_TOOLKIT_LIB:-$(cd "$(dirname "${BASH_SOURCE[0]}")/../lib" && pwd)}"
+# shellcheck source=/dev/null
+source "$_lib/common.sh"
+
+# Prefer entries whose path hints at otp; otherwise offer everything. Decoding
+# every entry to detect otpauth:// would prompt GPG repeatedly, so we filter by
+# name and let deliver_secret detect the actual content.
+otp_entries="$(list_entries | grep -i 'otp\|totp\|2fa' || true)"
+if [[ -z "$otp_entries" ]]; then
+	otp_entries="$(list_entries)"
+fi
+
+entry="$(printf '%s\n' "$otp_entries" | rofi_menu 'otp entry')"
+[[ -n "$entry" ]] || exit 0
+
+if pass otp code -c "$entry" >/dev/null 2>&1; then
+	notify "Copied OTP (clears shortly): $entry"
+else
+	die "No OTP for: $entry"
+fi

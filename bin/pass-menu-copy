@@ -1,0 +1,15 @@
+#!/usr/bin/env bash
+#
+# pass-menu-copy — select a pass entry via rofi and copy it to the clipboard.
+# The clipboard auto-clears (via `pass -c`). OTP entries are handled too.
+
+set -euo pipefail
+
+_lib="${PASS_TOOLKIT_LIB:-$(cd "$(dirname "${BASH_SOURCE[0]}")/../lib" && pwd)}"
+# shellcheck source=/dev/null
+source "$_lib/common.sh"
+
+entry="$(select_entry 'copy password')"
+[[ -n "$entry" ]] || exit 0
+
+deliver_secret copy "$entry"

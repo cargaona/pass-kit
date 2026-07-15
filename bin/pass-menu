@@ -1,0 +1,78 @@
+#!/usr/bin/env bash
+#
+# pass-menu — top-level rofi dispatcher for the pass-toolkit.
+#
+# With no argument, shows a rofi menu of all actions. With an argument, routes
+# directly to the matching action (useful for scripting), e.g.:
+#   pass-menu copy | type | generate | otp | sync | remove | move | qr
+#
+# Each action is also installed as its own binary (pass-menu-<action>) so it can
+# be bound to a key directly.
+
+set -euo pipefail
+
+_lib="${PASS_TOOLKIT_LIB:-$(cd "$(dirname "${BASH_SOURCE[0]}")/../lib" && pwd)}"
+# shellcheck source=/dev/null
+source "$_lib/common.sh"
+
+usage() {
+	cat <<'EOF'
+pass-menu — rofi front-end for pass
+
+Usage: pass-menu [action]
+
+Actions:
+  copy       Copy a password (or OTP) to the clipboard (auto-clears)
+  type       Autotype a password (or OTP) into the focused window
+  generate   Create a new entry with a generated password
+  otp        Copy the current OTP code for an entry
+  sync       Pull/push the password-store git repo
+  remove     Delete an entry (with confirmation)
+  move       Move / rename an entry
+  qr         Capture an otpauth:// QR code into pass-otp
+
+With no action, an interactive rofi menu is shown.
+EOF
+}
+
+# Run a subcommand: prefer the installed pass-menu-<action> on PATH, else fall
+# back to a sibling script (dev / non-Nix use).
+run_action() {
+	local action="$1" bin="pass-menu-$1" sibling
+	if command -v "$bin" >/dev/null 2>&1; then
+		exec "$bin"
+	fi
+	sibling="$(dirname "${BASH_SOURCE[0]}")/$bin"
+	if [[ -x "$sibling" ]]; then
+		exec "$sibling"
+	fi
+	die "Action not found: $action"
+}
+
+action="${1:-}"
+
+if [[ -z "$action" ]]; then
+	choice="$(
+		printf '%s\n' \
+			"copy      — Copy password to clipboard" \
+			"type      — Autotype password" \
+			"generate  — Generate a new entry" \
+			"otp       — Copy current OTP code" \
+			"sync      — Git pull/push" \
+			"remove    — Delete an entry" \
+			"move      — Move / rename an entry" \
+			"qr        — Capture OTP QR code" \
+			| rofi_menu 'pass'
+	)"
+	[[ -n "$choice" ]] || exit 0
+	action="${choice%% *}"
+fi
+
+case "$action" in
+copy | type | generate | otp | sync | remove | move | qr) run_action "$action" ;;
+-h | --help | help) usage ;;
+*)
+	usage >&2
+	exit 1
+	;;
+esac
