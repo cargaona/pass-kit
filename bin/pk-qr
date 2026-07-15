@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 #
-# pass-menu-qr — screenshot a QR code containing an otpauth:// URI, then store
+# pk-qr — screenshot a QR code containing an otpauth:// URI, then store
 # it in your password-store via `pass otp`.
 #
 # Flow:
@@ -11,7 +11,7 @@
 
 set -euo pipefail
 
-_lib="${PASS_TOOLKIT_LIB:-$(cd "$(dirname "${BASH_SOURCE[0]}")/../lib" && pwd)}"
+_lib="${PASS_KIT_WAYLAND_LIB:-$(cd "$(dirname "${BASH_SOURCE[0]}")/../lib" && pwd)}"
 # shellcheck source=/dev/null
 source "$_lib/common.sh"
 

@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
 #
-# pass-menu-sync — synchronise the password-store git repo via rofi.
+# pk-sync — synchronise the password-store git repo via rofi.
 # Offers Pull, Push, or Pull then Push, reporting results with notifications.
 
 set -euo pipefail
 
-_lib="${PASS_TOOLKIT_LIB:-$(cd "$(dirname "${BASH_SOURCE[0]}")/../lib" && pwd)}"
+_lib="${PASS_KIT_WAYLAND_LIB:-$(cd "$(dirname "${BASH_SOURCE[0]}")/../lib" && pwd)}"
 # shellcheck source=/dev/null
 source "$_lib/common.sh"
 

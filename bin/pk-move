@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
 #
-# pass-menu-move — select a source pass entry via rofi and move/rename it to a
+# pk-move — select a source pass entry via rofi and move/rename it to a
 # new path.
 
 set -euo pipefail
 
-_lib="${PASS_TOOLKIT_LIB:-$(cd "$(dirname "${BASH_SOURCE[0]}")/../lib" && pwd)}"
+_lib="${PASS_KIT_WAYLAND_LIB:-$(cd "$(dirname "${BASH_SOURCE[0]}")/../lib" && pwd)}"
 # shellcheck source=/dev/null
 source "$_lib/common.sh"
 

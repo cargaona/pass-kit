@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
 #
-# pass-menu-remove — select a pass entry via rofi and delete it (with a
+# pk-remove — select a pass entry via rofi and delete it (with a
 # confirmation prompt).
 
 set -euo pipefail
 
-_lib="${PASS_TOOLKIT_LIB:-$(cd "$(dirname "${BASH_SOURCE[0]}")/../lib" && pwd)}"
+_lib="${PASS_KIT_WAYLAND_LIB:-$(cd "$(dirname "${BASH_SOURCE[0]}")/../lib" && pwd)}"
 # shellcheck source=/dev/null
 source "$_lib/common.sh"
 

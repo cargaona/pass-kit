@@ -1,15 +1,15 @@
 #!/usr/bin/env bash
 #
-# common.sh — shared core for the pass-toolkit rofi front-end.
+# common.sh — shared core for the pass-kit-wayland rofi front-end.
 #
-# Sourced by every pass-menu subcommand. Provides password-store enumeration,
+# Sourced by every pk subcommand. Provides password-store enumeration,
 # rofi helpers, notifications, and secret delivery (clipboard / autotype).
 #
 # Configuration (all optional, env-var driven):
 #   PASSWORD_STORE_DIR        Location of the store (default ~/.password-store).
 #   PASSWORD_STORE_CLIP_TIME  Seconds before `pass -c` clears the clipboard.
-#   PASS_MENU_ROFI_ARGS       Extra args appended to every rofi invocation.
-#   PASS_MENU_TYPE_BACKEND    Autotype backend: dotool | xdotool | wtype | auto.
+#   PASS_KIT_ROFI_ARGS        Extra args appended to every rofi invocation.
+#   PASS_KIT_TYPE_BACKEND     Autotype backend: dotool | xdotool | wtype | auto.
 
 set -euo pipefail
 
@@ -19,7 +19,7 @@ export PASSWORD_STORE_DIR
 # --- Notifications ----------------------------------------------------------
 notify() {
 	# $1 = message, $2 = urgency (optional: low|normal|critical)
-	notify-send -u "${2:-normal}" "Pass Toolkit" "$1" 2>/dev/null || true
+	notify-send -u "${2:-normal}" "Pass Kit" "$1" 2>/dev/null || true
 }
 
 die() {
@@ -47,7 +47,7 @@ list_dirs() {
 # Read the toolkit's extra rofi args into an array (word-split intentionally).
 _rofi_extra_args() {
 	# shellcheck disable=SC2206
-	local extra=(${PASS_MENU_ROFI_ARGS:-})
+	local extra=(${PASS_KIT_ROFI_ARGS:-})
 	printf '%s\n' "${extra[@]}"
 }
 
@@ -76,7 +76,7 @@ select_entry() {
 # --- Autotype backend detection --------------------------------------------
 # Prints the autotype backend to use: dotool | xdotool | wtype.
 detect_type_backend() {
-	local backend="${PASS_MENU_TYPE_BACKEND:-auto}"
+	local backend="${PASS_KIT_TYPE_BACKEND:-auto}"
 	if [[ "$backend" != "auto" ]]; then
 		printf '%s\n' "$backend"
 		return

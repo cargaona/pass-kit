@@ -10,7 +10,7 @@
     { self, nixpkgs, flake-utils }:
     let
       # The subcommands installed as individually-bindable binaries. The
-      # dispatcher `pass-menu` is added on top of these.
+      # dispatcher `pk` is added on top of these.
       subcommands = [
         "copy"
         "type"
@@ -48,20 +48,20 @@
         let
           desktopItems = [
             (pkgs.makeDesktopItem {
-              name = "pass-menu";
-              desktopName = "Pass Toolkit";
+              name = "pk";
+              desktopName = "Pass Kit (Wayland)";
               comment = "Rofi front-end for pass: copy, type, generate, OTP, sync";
-              exec = "pass-menu";
+              exec = "pk";
               icon = "dialog-password";
               terminal = false;
               categories = [ "Utility" "Security" ];
               keywords = [ "pass" "password" "otp" "totp" "2fa" "rofi" ];
             })
             (pkgs.makeDesktopItem {
-              name = "pass-menu-qr";
-              desktopName = "Pass QR OTP Capture";
+              name = "pk-qr";
+              desktopName = "Pass Kit (Wayland) — QR OTP Capture";
               comment = "Capture a QR otpauth:// code from screen into pass-otp";
-              exec = "pass-menu-qr";
+              exec = "pk-qr";
               icon = "network-vpn";
               terminal = false;
               categories = [ "Utility" "Security" ];
@@ -70,7 +70,7 @@
           ];
         in
         pkgs.stdenvNoCC.mkDerivation {
-          pname = "pass-toolkit";
+          pname = "pass-kit-wayland";
           version = "1.0.0";
 
           src = ./.;
@@ -83,17 +83,17 @@
           installPhase = ''
             runHook preInstall
 
-            libexec="$out/libexec/pass-toolkit"
+            libexec="$out/libexec/pass-kit-wayland"
             install -Dm644 lib/common.sh "$libexec/lib/common.sh"
 
             # Install the raw scripts into libexec, then create wrapped launchers
             # in $out/bin that carry the runtime PATH and point at the shared lib.
             wrapArgs=(
               --prefix PATH : ${pkgs.lib.makeBinPath (runtimeDeps pkgs)}
-              --set PASS_TOOLKIT_LIB "$libexec/lib"
+              --set PASS_KIT_WAYLAND_LIB "$libexec/lib"
             )
 
-            for script in pass-menu ${pkgs.lib.concatMapStringsSep " " (s: "pass-menu-${s}") subcommands}; do
+            for script in pk ${pkgs.lib.concatMapStringsSep " " (s: "pk-${s}") subcommands}; do
               install -Dm755 "bin/$script" "$libexec/$script"
               makeWrapper "$libexec/$script" "$out/bin/$script" "''${wrapArgs[@]}"
             done
@@ -109,7 +109,7 @@
             description = "Rofi-driven, Wayland-native toolkit for pass";
             license = licenses.mit;
             platforms = platforms.linux;
-            mainProgram = "pass-menu";
+            mainProgram = "pk";
           };
         };
 
@@ -118,11 +118,11 @@
         { installList }:
         { config, lib, pkgs, ... }:
         let
-          cfg = config.programs.pass-toolkit;
+          cfg = config.programs.pass-kit-wayland;
         in
         {
-          options.programs.pass-toolkit = {
-            enable = lib.mkEnableOption "the pass-toolkit rofi front-end for pass";
+          options.programs.pass-kit-wayland = {
+            enable = lib.mkEnableOption "the pass-kit-wayland rofi front-end for pass";
 
             installRuntimeDeps = lib.mkOption {
               type = lib.types.bool;
@@ -140,8 +140,8 @@
             package = lib.mkOption {
               type = lib.types.package;
               default = self.packages.${pkgs.system}.default;
-              defaultText = lib.literalExpression "pass-toolkit flake package";
-              description = "The pass-toolkit package to use.";
+              defaultText = lib.literalExpression "pass-kit-wayland flake package";
+              description = "The pass-kit-wayland package to use.";
             };
           };
 
@@ -162,15 +162,15 @@
         in
         {
           packages.default = mkPackage pkgs;
-          packages.pass-toolkit = self.packages.${system}.default;
+          packages.pass-kit-wayland = self.packages.${system}.default;
 
           apps.default = flake-utils.lib.mkApp {
             drv = self.packages.${system}.default;
-            name = "pass-menu";
+            name = "pk";
           };
           apps.qr = flake-utils.lib.mkApp {
             drv = self.packages.${system}.default;
-            name = "pass-menu-qr";
+            name = "pk-qr";
           };
 
           devShells.default = pkgs.mkShell {
@@ -184,11 +184,11 @@
       nixosModules.default = mkModule {
         installList = { packages }: { environment.systemPackages = packages; };
       };
-      nixosModules.pass-toolkit = self.nixosModules.default;
+      nixosModules.pass-kit-wayland = self.nixosModules.default;
 
       homeManagerModules.default = mkModule {
         installList = { packages }: { home.packages = packages; };
       };
-      homeManagerModules.pass-toolkit = self.homeManagerModules.default;
+      homeManagerModules.pass-kit-wayland = self.homeManagerModules.default;
     };
 }

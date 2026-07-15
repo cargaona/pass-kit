@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
 #
-# pass-menu-type — select a pass entry via rofi and type it into the focused
+# pk-type — select a pass entry via rofi and type it into the focused
 # window (autotype). Uses dotool on Wayland by default. OTP entries type the
 # current code.
 
 set -euo pipefail
 
-_lib="${PASS_TOOLKIT_LIB:-$(cd "$(dirname "${BASH_SOURCE[0]}")/../lib" && pwd)}"
+_lib="${PASS_KIT_WAYLAND_LIB:-$(cd "$(dirname "${BASH_SOURCE[0]}")/../lib" && pwd)}"
 # shellcheck source=/dev/null
 source "$_lib/common.sh"
 

@@ -1,25 +1,25 @@
 #!/usr/bin/env bash
 #
-# pass-menu — top-level rofi dispatcher for the pass-toolkit.
+# pk — top-level rofi dispatcher for pass-kit-wayland.
 #
 # With no argument, shows a rofi menu of all actions. With an argument, routes
 # directly to the matching action (useful for scripting), e.g.:
-#   pass-menu copy | type | generate | otp | sync | remove | move | qr
+#   pk copy | type | generate | otp | sync | remove | move | qr
 #
-# Each action is also installed as its own binary (pass-menu-<action>) so it can
+# Each action is also installed as its own binary (pk-<action>) so it can
 # be bound to a key directly.
 
 set -euo pipefail
 
-_lib="${PASS_TOOLKIT_LIB:-$(cd "$(dirname "${BASH_SOURCE[0]}")/../lib" && pwd)}"
+_lib="${PASS_KIT_WAYLAND_LIB:-$(cd "$(dirname "${BASH_SOURCE[0]}")/../lib" && pwd)}"
 # shellcheck source=/dev/null
 source "$_lib/common.sh"
 
 usage() {
 	cat <<'EOF'
-pass-menu — rofi front-end for pass
+pk — rofi front-end for pass (pass-kit-wayland)
 
-Usage: pass-menu [action]
+Usage: pk [action]
 
 Actions:
   copy       Copy a password (or OTP) to the clipboard (auto-clears)
@@ -35,10 +35,10 @@ With no action, an interactive rofi menu is shown.
 EOF
 }
 
-# Run a subcommand: prefer the installed pass-menu-<action> on PATH, else fall
+# Run a subcommand: prefer the installed pk-<action> on PATH, else fall
 # back to a sibling script (dev / non-Nix use).
 run_action() {
-	local action="$1" bin="pass-menu-$1" sibling
+	local action="$1" bin="pk-$1" sibling
 	if command -v "$bin" >/dev/null 2>&1; then
 		exec "$bin"
 	fi

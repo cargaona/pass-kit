@@ -1,28 +1,28 @@
-# pass-toolkit
+# pass-kit-wayland
 
 A rofi-driven, Wayland-native toolkit for [pass](https://www.passwordstore.org/)
 (the standard unix password manager). It lets you copy, type, generate, capture,
 and sync passwords and OTPs without touching the terminal.
 
-Everything is exposed through a single dispatcher (`pass-menu`) plus one
+Everything is exposed through a single dispatcher (`pk`) plus one
 directly-bindable binary per action, so you can either pop a menu or bind each
 action to its own key.
 
 ## Actions
 
-| Action     | Binary               | What it does                                             |
-| ---------- | -------------------- | ------------------------------------------------------- |
-| Copy       | `pass-menu-copy`     | Select an entry, copy password (or OTP) to clipboard    |
-| Type       | `pass-menu-type`     | Autotype the password (or OTP) into the focused window  |
-| Generate   | `pass-menu-generate` | Create a new entry with a generated password            |
-| OTP        | `pass-menu-otp`      | Copy the current OTP code for an entry                  |
-| Sync       | `pass-menu-sync`     | `pass git pull` / `push`                                |
-| Remove     | `pass-menu-remove`   | Delete an entry (with confirmation)                     |
-| Move       | `pass-menu-move`     | Move / rename an entry                                   |
-| QR capture | `pass-menu-qr`       | Screenshot an `otpauth://` QR code into pass-otp        |
+| Action     | Binary        | What it does                                            |
+| ---------- | ------------- | ------------------------------------------------------ |
+| Copy       | `pk-copy`     | Select an entry, copy password (or OTP) to clipboard   |
+| Type       | `pk-type`     | Autotype the password (or OTP) into the focused window |
+| Generate   | `pk-generate` | Create a new entry with a generated password           |
+| OTP        | `pk-otp`      | Copy the current OTP code for an entry                 |
+| Sync       | `pk-sync`     | `pass git pull` / `push`                               |
+| Remove     | `pk-remove`   | Delete an entry (with confirmation)                    |
+| Move       | `pk-move`     | Move / rename an entry                                  |
+| QR capture | `pk-qr`       | Screenshot an `otpauth://` QR code into pass-otp       |
 
-Run `pass-menu` with no argument for an interactive menu of all actions, or
-`pass-menu <action>` to jump straight to one.
+Run `pk` with no argument for an interactive menu of all actions, or
+`pk <action>` to jump straight to one.
 
 ## How secrets are delivered
 
@@ -57,8 +57,8 @@ All configuration is via environment variables (no config file):
 | -------------------------- | -------------------- | --------------------------------------------- |
 | `PASSWORD_STORE_DIR`       | `~/.password-store`  | Location of the password store                |
 | `PASSWORD_STORE_CLIP_TIME` | `45`                 | Seconds before the clipboard is cleared       |
-| `PASS_MENU_ROFI_ARGS`      | (empty)              | Extra args appended to every rofi invocation  |
-| `PASS_MENU_TYPE_BACKEND`   | `auto`               | Autotype backend: `dotool`, `wtype`, `xdotool`, or `auto` |
+| `PASS_KIT_ROFI_ARGS`       | (empty)              | Extra args appended to every rofi invocation  |
+| `PASS_KIT_TYPE_BACKEND`    | `auto`               | Autotype backend: `dotool`, `wtype`, `xdotool`, or `auto` |
 
 ## Usage with Nix
 
@@ -71,11 +71,11 @@ nix run .#qr           # jump straight to QR capture
 nix run github:<user>/qr-otp-generate
 ```
 
-Build standalone executables (produces `./result/bin/pass-menu*`):
+Build standalone executables (produces `./result/bin/pk*`):
 
 ```sh
 nix build .
-./result/bin/pass-menu
+./result/bin/pk
 ```
 
 Enter a dev shell with all runtime deps + `shellcheck`:
@@ -88,9 +88,9 @@ nix develop
 
 When installed via a module (below), the tools are available two ways:
 
-- **On `PATH`** as `pass-menu` and `pass-menu-<action>` — usable from a terminal,
+- **On `PATH`** as `pk` and `pk-<action>` — usable from a terminal,
   compositor keybinds, or run-style launchers (`rofi -show run`).
-- **As app entries** — `Pass Toolkit` and `Pass QR OTP Capture` `.desktop` files
+- **As app entries** — `Pass Kit (Wayland)` and `Pass Kit (Wayland) — QR OTP Capture` `.desktop` files
   are installed, so they also appear in drun-style launchers (rofi, wofi, app
   grids).
 
@@ -104,30 +104,30 @@ Bind whichever actions you use most. Examples:
 Hyprland:
 
 ```
-bind = SUPER, P, exec, pass-menu
-bind = SUPER SHIFT, P, exec, pass-menu-type
-bind = SUPER, O, exec, pass-menu-otp
-bind = SUPER SHIFT, O, exec, pass-menu-qr
+bind = SUPER, P, exec, pk
+bind = SUPER SHIFT, P, exec, pk-type
+bind = SUPER, O, exec, pk-otp
+bind = SUPER SHIFT, O, exec, pk-qr
 ```
 
 Sway:
 
 ```
-bindsym $mod+p exec pass-menu
-bindsym $mod+Shift+p exec pass-menu-type
-bindsym $mod+o exec pass-menu-otp
-bindsym $mod+Shift+o exec pass-menu-qr
+bindsym $mod+p exec pk
+bindsym $mod+Shift+p exec pk-type
+bindsym $mod+o exec pk-otp
+bindsym $mod+Shift+o exec pk-qr
 ```
 
 ## NixOS module
 
 ```nix
 {
-  inputs.pass-toolkit.url = "github:<user>/qr-otp-generate";
+  inputs.pass-kit-wayland.url = "github:<user>/qr-otp-generate";
 
   # in your system configuration:
-  imports = [ inputs.pass-toolkit.nixosModules.default ];
-  programs.pass-toolkit.enable = true;
+  imports = [ inputs.pass-kit-wayland.nixosModules.default ];
+  programs.pass-kit-wayland.enable = true;
 }
 ```
 
@@ -135,19 +135,19 @@ bindsym $mod+Shift+o exec pass-menu-qr
 
 ```nix
 {
-  inputs.pass-toolkit.url = "github:<user>/qr-otp-generate";
+  inputs.pass-kit-wayland.url = "github:<user>/qr-otp-generate";
 
   # in your home configuration:
-  imports = [ inputs.pass-toolkit.homeManagerModules.default ];
-  programs.pass-toolkit.enable = true;
+  imports = [ inputs.pass-kit-wayland.homeManagerModules.default ];
+  programs.pass-kit-wayland.enable = true;
 }
 ```
 
 ### Options
 
-- `programs.pass-toolkit.enable` — install the toolkit.
-- `programs.pass-toolkit.installRuntimeDeps` (default `true`) — also install the
+- `programs.pass-kit-wayland.enable` — install the toolkit.
+- `programs.pass-kit-wayland.installRuntimeDeps` (default `true`) — also install the
   runtime dependencies user/system-wide so they're available interactively. The
   wrapped binaries work regardless; set to `false` to keep them out of your
   ambient environment.
-- `programs.pass-toolkit.package` — override the package.
+- `programs.pass-kit-wayland.package` — override the package.
