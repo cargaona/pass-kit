@@ -32,6 +32,9 @@ Run `pk` with no argument for an interactive menu of all actions, or
   (or `wtype` / `xdotool` depending on session and configuration).
 - Entries containing an `otpauth://` URI are detected automatically and handled
   via `pass otp`.
+- Non-ASCII secrets (e.g. containing `ñ`) are typed verbatim. If a character
+  still mistypes on an unusual keyboard layout, set
+  `PASS_KIT_TYPE_BACKEND=wtype` as a fallback.
 
 ## Requirements
 

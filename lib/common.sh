@@ -100,7 +100,11 @@ type_text() {
 	local text="$1" backend
 	backend="$(detect_type_backend)"
 	case "$backend" in
-	dotool) printf 'type %s' "$text" | dotool ;;
+	# dotool reads a newline-terminated `type <text>` command from stdin; the
+	# trailing \n is required or the final (possibly multibyte, e.g. ñ)
+	# character is dropped. Keep $text as a %s data arg so a literal % in the
+	# secret is not misparsed as a printf conversion.
+	dotool) printf 'type %s\n' "$text" | dotool ;;
 	wtype) wtype -- "$text" ;;
 	xdotool) printf '%s' "$text" | xdotool type --clearmodifiers --file - ;;
 	*) die "Unknown type backend: $backend" ;;
